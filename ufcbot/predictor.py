@@ -15,5 +15,5 @@ def predict(fighter_a: str, fighter_b: str) -> Prediction:
         winner=fighter_a,
         loser=fighter_b,
         method="Decision",
-        confidence=0.5,
+        confidence=1.5,
     )
