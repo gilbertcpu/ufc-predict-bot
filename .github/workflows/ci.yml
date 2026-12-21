@@ -55,3 +55,23 @@ jobs:
             | tar -xz gitleaks
       - name: Scan riwayat commit
         run: ./gitleaks git --redact --verbose --log-opts="HEAD" .
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build image (tanpa push)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: true
+          tags: ufc-predict-bot:ci
+      - name: Smoke test
+        run: |
+          # Tanpa token, bot harus berhenti dengan pesan yang jelas, bukan crash
+          output=$(docker run --rm ufc-predict-bot:ci 2>&1 || true)
+          echo "$output"
+          echo "$output" | grep -q "TELEGRAM_BOT_TOKEN belum diatur"
