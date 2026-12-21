@@ -56,7 +56,7 @@ jobs:
       - name: Scan riwayat commit
         run: ./gitleaks git --redact --verbose --log-opts="HEAD" .
 
-      docker:
+  docker:
     name: Docker build
     runs-on: ubuntu-latest
     steps:
