@@ -3,7 +3,13 @@ import asyncio
 import httpx
 import pytest
 
-from ufcbot.predictor import Prediction, PredictorClient, PredictorError, from_api
+from ufcbot.predictor import (
+    MAX_ERROR_LENGTH,
+    Prediction,
+    PredictorClient,
+    PredictorError,
+    from_api,
+)
 
 RESPON_API = {
     "fighter_a": "Islam Makhachev",
@@ -76,3 +82,13 @@ def test_api_error_500():
 
     with pytest.raises(PredictorError, match="bermasalah"):
         asyncio.run(buat_client(handler).predict("A", "B"))
+
+
+def test_pesan_error_yang_terlalu_panjang_dipotong():
+    def handler(request):
+        return httpx.Response(422, json={"detail": "Kelas tidak dikenal. " + "x" * 5000})
+
+    with pytest.raises(PredictorError) as error:
+        asyncio.run(buat_client(handler).predict("A", "B", "Super Hulk"))
+    assert len(str(error.value)) <= MAX_ERROR_LENGTH + 3
+    assert str(error.value).startswith("Kelas tidak dikenal.")

@@ -45,6 +45,15 @@ async def predict_command(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     await update.message.reply_text(format_prediction(prediction))
 
 
+async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Error yang tidak tertangkap: catat di log, lalu tetap balas pengguna."""
+    logger.error("Error saat memproses update", exc_info=context.error)
+    if isinstance(update, Update) and update.effective_message:
+        await update.effective_message.reply_text(
+            "Maaf, terjadi kesalahan saat memproses perintahmu. Coba lagi nanti."
+        )
+
+
 def main() -> None:
     load_dotenv()
     # strip() membuang spasi atau enter yang tidak sengaja ikut tersalin
@@ -61,6 +70,7 @@ def main() -> None:
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("predict", predict_command))
+    app.add_error_handler(on_error)
 
     logger.info("Bot berjalan, API model: %s. Tekan Ctrl+C untuk berhenti.", predictor_url)
     app.run_polling()
