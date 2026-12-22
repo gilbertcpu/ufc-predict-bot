@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 import httpx
 
+MAX_ERROR_LENGTH = 500
+
 
 class PredictorError(Exception):
     """Gagal mendapatkan prediksi. Pesannya aman ditampilkan ke pengguna."""
@@ -63,6 +65,8 @@ class PredictorClient:
 def _detail(response: httpx.Response) -> str:
     """Pesan error dari API: string dari model, atau daftar error validasi FastAPI."""
     detail = response.json().get("detail", "Input tidak valid.")
-    if isinstance(detail, str):
-        return detail
-    return "Input tidak valid."
+    if not isinstance(detail, str):
+        return "Input tidak valid."
+    if len(detail) > MAX_ERROR_LENGTH:
+        return detail[:MAX_ERROR_LENGTH] + "..."
+    return detail
