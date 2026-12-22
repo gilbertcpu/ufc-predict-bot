@@ -1,0 +1,24 @@
+name: Monitor
+
+# Cek berkala apakah API model dan kedua bot masih hidup.
+# Kalau ada yang mati, job ini gagal dan GitHub mengirim email ke kamu.
+on:
+  schedule:
+    - cron: "*/30 * * * *" # setiap 30 menit (waktu UTC)
+  workflow_dispatch: # bisa juga dijalankan manual dari tab Actions
+
+permissions:
+  contents: read
+
+concurrency: monitor
+
+jobs:
+  check:
+    name: Cek kesehatan layanan
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cek container dan API
+        run: scripts/monitor.sh

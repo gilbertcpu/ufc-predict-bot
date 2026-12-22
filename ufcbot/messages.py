@@ -9,7 +9,8 @@ HELP_MESSAGE = (
     "Perintah yang tersedia:\n"
     "/start - Mulai bot\n"
     "/help - Tampilkan bantuan\n"
-    "/predict Petarung A vs Petarung B - Prediksi hasil pertarungan\n\n"
+    "/predict Petarung A vs Petarung B - Prediksi hasil pertarungan\n"
+    "/id - Tampilkan chat ID kamu\n\n"
     "Kelas berat boleh ditambahkan setelah @. Tanpa @, dipakai kelas terakhir petarung A.\n\n"
     "Contoh:\n"
     "/predict Islam Makhachev vs Arman Tsarukyan\n"
@@ -35,3 +36,11 @@ def format_prediction(prediction: Prediction) -> str:
 
 def format_error(reason: str) -> str:
     return f"{reason}\n{PREDICT_EXAMPLE}"
+
+
+def format_chat_id(chat_id: int) -> str:
+    return (
+        f"Chat ID kamu: {chat_id}\n"
+        "Simpan angka ini sebagai secret TELEGRAM_CHAT_ID di GitHub "
+        "untuk menerima notifikasi deploy."
+    )

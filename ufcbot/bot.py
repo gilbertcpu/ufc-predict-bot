@@ -1,17 +1,25 @@
 import logging
 import os
+import time
 
 from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 
-from ufcbot.messages import HELP_MESSAGE, START_MESSAGE, format_error, format_prediction
+from ufcbot.messages import (
+    HELP_MESSAGE,
+    START_MESSAGE,
+    format_chat_id,
+    format_error,
+    format_prediction,
+)
 from ufcbot.parser import ParseError, parse_predict_args
 from ufcbot.predictor import PredictorClient, PredictorError
 
 logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    level=logging.INFO,
+    # LOG_LEVEL=DEBUG bisa dipakai saat mencari bug, default INFO
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
 )
 # httpx mencatat URL request yang berisi token bot, jadi log-nya dikurangi
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -26,6 +34,10 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     await update.message.reply_text(HELP_MESSAGE)
 
 
+async def id_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    await update.message.reply_text(format_chat_id(update.effective_chat.id))
+
+
 async def predict_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     text = " ".join(context.args)
     try:
@@ -36,13 +48,26 @@ async def predict_command(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
     logger.info("Prediksi diminta: %s vs %s (kelas: %s)", fighter_a, fighter_b, weight_class)
     client: PredictorClient = context.bot_data["predictor"]
+    started = time.perf_counter()
     try:
         prediction = await client.predict(fighter_a, fighter_b, weight_class)
     except PredictorError as error:
-        logger.warning("Prediksi gagal: %s", error)
+        logger.warning("Prediksi gagal setelah %.0f ms: %s", elapsed_ms(started), error)
         await update.message.reply_text(str(error))
         return
+    logger.info(
+        "Prediksi selesai dalam %.0f ms: %s menang (%.0f%%, %s, %s)",
+        elapsed_ms(started),
+        prediction.winner,
+        prediction.confidence * 100,
+        prediction.method,
+        prediction.weight_class,
+    )
     await update.message.reply_text(format_prediction(prediction))
+
+
+def elapsed_ms(started: float) -> float:
+    return (time.perf_counter() - started) * 1000
 
 
 async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -70,6 +95,7 @@ def main() -> None:
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("predict", predict_command))
+    app.add_handler(CommandHandler("id", id_command))
     app.add_error_handler(on_error)
 
     logger.info("Bot berjalan, API model: %s. Tekan Ctrl+C untuk berhenti.", predictor_url)

@@ -1,4 +1,4 @@
-from ufcbot.messages import format_error, format_prediction
+from ufcbot.messages import HELP_MESSAGE, format_chat_id, format_error, format_prediction
 from ufcbot.predictor import Prediction
 
 
@@ -33,3 +33,13 @@ def test_format_error_berisi_contoh():
     text = format_error("Nama petarung belum diisi.")
     assert "Nama petarung belum diisi." in text
     assert "/predict" in text
+
+
+def test_format_chat_id():
+    text = format_chat_id(123456789)
+    assert "123456789" in text
+    assert "TELEGRAM_CHAT_ID" in text
+
+
+def test_help_menyebut_perintah_id():
+    assert "/id" in HELP_MESSAGE
