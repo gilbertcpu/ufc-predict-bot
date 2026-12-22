@@ -1,6 +1,6 @@
 import pytest
 
-from ufcbot.parser import ParseError, parse_matchup
+from ufcbot.parser import ParseError, parse_matchup, parse_predict_args
 
 
 def test_format_normal():
@@ -30,3 +30,23 @@ def test_format_salah(text):
 def test_petarung_sama():
     with pytest.raises(ParseError):
         parse_matchup("Jon Jones vs jon jones")
+
+def test_tanpa_kelas():
+    assert parse_predict_args("Jon Jones vs Stipe Miocic") == ("Jon Jones", "Stipe Miocic", None)
+
+
+def test_dengan_kelas():
+    assert parse_predict_args("Jon Jones vs Stipe Miocic @  Heavyweight ") == (
+        "Jon Jones",
+        "Stipe Miocic",
+        "Heavyweight",
+    )
+
+
+def test_kelas_kosong_dianggap_tidak_diisi():
+    assert parse_predict_args("Jon Jones vs Stipe Miocic @") == ("Jon Jones", "Stipe Miocic", None)
+
+
+def test_kelas_tanpa_petarung():
+    with pytest.raises(ParseError):
+        parse_predict_args("@ Heavyweight")

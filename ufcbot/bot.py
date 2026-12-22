@@ -6,8 +6,8 @@ from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 
 from ufcbot.messages import HELP_MESSAGE, START_MESSAGE, format_error, format_prediction
-from ufcbot.parser import ParseError, parse_matchup
-from ufcbot.predictor import predict
+from ufcbot.parser import ParseError, parse_predict_args
+from ufcbot.predictor import PredictorClient, PredictorError
 
 logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -29,30 +29,40 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 async def predict_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     text = " ".join(context.args)
     try:
-        fighter_a, fighter_b = parse_matchup(text)
+        fighter_a, fighter_b, weight_class = parse_predict_args(text)
     except ParseError as error:
         await update.message.reply_text(format_error(str(error)))
         return
 
-    logger.info("Prediksi diminta: %s vs %s", fighter_a, fighter_b)
-    prediction = predict(fighter_a, fighter_b)
+    logger.info("Prediksi diminta: %s vs %s (kelas: %s)", fighter_a, fighter_b, weight_class)
+    client: PredictorClient = context.bot_data["predictor"]
+    try:
+        prediction = await client.predict(fighter_a, fighter_b, weight_class)
+    except PredictorError as error:
+        logger.warning("Prediksi gagal: %s", error)
+        await update.message.reply_text(str(error))
+        return
     await update.message.reply_text(format_prediction(prediction))
 
 
 def main() -> None:
     load_dotenv()
-    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    # strip() membuang spasi atau enter yang tidak sengaja ikut tersalin
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not token:
         raise SystemExit(
             "TELEGRAM_BOT_TOKEN belum diatur. Salin .env.example menjadi .env lalu isi tokennya."
         )
 
+    predictor_url = os.getenv("PREDICTOR_URL", "http://localhost:8000")
+
     app = Application.builder().token(token).build()
+    app.bot_data["predictor"] = PredictorClient(predictor_url)
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("predict", predict_command))
 
-    logger.info("Bot berjalan. Tekan Ctrl+C untuk berhenti.")
+    logger.info("Bot berjalan, API model: %s. Tekan Ctrl+C untuk berhenti.", predictor_url)
     app.run_polling()
 
 
