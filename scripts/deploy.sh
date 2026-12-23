@@ -12,7 +12,7 @@ NETWORK="${NETWORK:-ufcnet}"
 echo "== 1. Cek API model ($API_CONTAINER) sehat"
 health="tidak-ada"
 for _ in $(seq 1 12); do
-  health=$(docker inspect -f '{{.State.Health.Status}}' "$API_CONTAINER" 2>/dev/null || echo "tidak-ada")
+  health=$(docker inspect -f '{{.State.Health.Status}}' "$API_CONTAINER" || echo "tidak-ada")
   [ "$health" = "healthy" ] && break
   sleep 5
 done

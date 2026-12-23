@@ -1,0 +1,22 @@
+name: Monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *" # setiap 30 menit
+  workflow_dispatch: # bisa dijalankan manual dari tab Actions
+
+permissions:
+  contents: read
+
+concurrency: monitor
+
+jobs:
+  check:
+    name: Cek kesehatan layanan
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cek Docker, API, dan bot
+        run: scripts/monitor.sh
