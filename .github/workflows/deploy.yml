@@ -66,21 +66,10 @@ jobs:
       CONTAINER: ufcbot-staging
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
     steps:
-      - name: Jalankan container baru
-        run: |
-          docker pull "$IMAGE"
-          docker network create ufcnet 2>/dev/null || true
-          docker rm -f "$CONTAINER" 2>/dev/null || true
-          docker run -d --name "$CONTAINER" --restart unless-stopped \
-            --network ufcnet -e PREDICTOR_URL=http://ufc-api:8000 \
-            -e TELEGRAM_BOT_TOKEN "$IMAGE"
-      - name: Health check
-        run: |
-          sleep 20
-          state=$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$CONTAINER")
-          echo "Running dan RestartCount: $state"
-          docker logs --tail 20 "$CONTAINER"
-          test "$state" = "true 0"
+      - uses: actions/checkout@v7
+
+      - name: Deploy (cek API, jalankan container, health check)
+        run: scripts/deploy.sh
 
   deploy-production:
     name: Deploy ke production
@@ -94,18 +83,7 @@ jobs:
       CONTAINER: ufcbot-production
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
     steps:
-      - name: Jalankan container baru
-        run: |
-          docker pull "$IMAGE"
-          docker network create ufcnet 2>/dev/null || true
-          docker rm -f "$CONTAINER" 2>/dev/null || true
-          docker run -d --name "$CONTAINER" --restart unless-stopped \
-            --network ufcnet -e PREDICTOR_URL=http://ufc-api:8000 \
-            -e TELEGRAM_BOT_TOKEN "$IMAGE"
-      - name: Health check
-        run: |
-          sleep 20
-          state=$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$CONTAINER")
-          echo "Running dan RestartCount: $state"
-          docker logs --tail 20 "$CONTAINER"
-          test "$state" = "true 0"
+      - uses: actions/checkout@v7
+
+      - name: Deploy (cek API, jalankan container, health check)
+        run: scripts/deploy.sh
