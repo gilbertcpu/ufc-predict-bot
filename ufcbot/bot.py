@@ -1,5 +1,6 @@
 import logging
 import os
+import time
 
 from dotenv import load_dotenv
 from telegram import Update
@@ -11,7 +12,8 @@ from ufcbot.predictor import PredictorClient, PredictorError
 
 logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    level=logging.INFO,
+        # LOG_LEVEL=DEBUG bisa dipakai saat mencari bug, default INFO
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
 )
 # httpx mencatat URL request yang berisi token bot, jadi log-nya dikurangi
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -36,14 +38,25 @@ async def predict_command(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
     logger.info("Prediksi diminta: %s vs %s (kelas: %s)", fighter_a, fighter_b, weight_class)
     client: PredictorClient = context.bot_data["predictor"]
+    started = time.perf_counter()
     try:
         prediction = await client.predict(fighter_a, fighter_b, weight_class)
     except PredictorError as error:
-        logger.warning("Prediksi gagal: %s", error)
+        logger.warning("Prediksi gagal setelah %.0f ms: %s", elapsed_ms(started), error)
         await update.message.reply_text(str(error))
         return
+    logger.info(
+        "Prediksi selesai dalam %.0f ms: %s menang (%.0f%%, %s, %s)",
+        elapsed_ms(started),
+        prediction.winner,
+        prediction.confidence * 100,
+        prediction.method,
+        prediction.weight_class,
+    )
     await update.message.reply_text(format_prediction(prediction))
 
+def elapsed_ms(started: float) -> float:
+    return (time.perf_counter() - started) * 1000
 
 async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Error yang tidak tertangkap: catat di log, lalu tetap balas pengguna."""
