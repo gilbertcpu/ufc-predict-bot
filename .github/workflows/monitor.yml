@@ -2,7 +2,7 @@ name: Monitor
 
 on:
   schedule:
-    - cron: "*/30 * * * *" # setiap 30 menit
+    - cron: "7,37 * * * *" # menit 07 dan 37 setiap jam, menghindari jam sibuk GitHub
   workflow_dispatch: # bisa dijalankan manual dari tab Actions
 
 permissions:
