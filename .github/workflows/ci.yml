@@ -75,3 +75,10 @@ jobs:
           output=$(docker run --rm ufc-predict-bot:ci 2>&1 || true)
           echo "$output"
           echo "$output" | grep -q "TELEGRAM_BOT_TOKEN belum diatur"
+      - name: Scan image dengan Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ufc-predict-bot:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"

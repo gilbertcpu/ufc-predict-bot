@@ -8,7 +8,8 @@ WORKDIR /app
 
 # Install dependensi dulu, supaya layer ini di-cache selama requirements.txt tidak berubah
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip uninstall -y setuptools
 
 # Baru salin kode aplikasi
 COPY ufcbot/ ufcbot/
