@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 # Python tidak menulis file .pyc dan log langsung tampil (tanpa buffer)
 ENV PYTHONDONTWRITEBYTECODE=1 \
